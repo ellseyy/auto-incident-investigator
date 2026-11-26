@@ -3,7 +3,7 @@ from sqlalchemy.orm import DeclarativeBase
 from collections.abc import AsyncGenerator
 
 
-DATABASE_URL = "postgresql+asyncpg://investigator:investigator@localhost:5432/incidents"
+DATABASE_URL = "postgresql+asyncpg://investigator:investigator@localhost:5433/incidents"
 engine = create_async_engine(DATABASE_URL)
 
 
