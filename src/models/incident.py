@@ -1,4 +1,4 @@
-from database import Base
+from src.core.database import Base
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy import String, Text, DateTime, func, Index, text
 from datetime import datetime

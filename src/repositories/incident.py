@@ -1,8 +1,9 @@
 from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-from models import Incident, OutboxEvent
-from schemas import WebhookAlertIn
+from sqlalchemy import select, update
+from src.models.incident import Incident, OutboxEvent
+from src.schemas.incident import WebhookAlertIn
+from datetime import datetime, UTC
 
 
 class IncidentRepository:
@@ -34,6 +35,10 @@ class IncidentRepository:
         incident.occurrences_count += 1
         await self.session.flush()
 
+    async def mark_investigating(self, incident_id: int) -> None:
+        stmt = update(Incident).where(Incident.id == incident_id, Incident.status == "open").values(status="investigating")
+        await self.session.execute(stmt)
+
 
 
 class OutboxRepository:
@@ -49,4 +54,12 @@ class OutboxRepository:
         self.session.add(event)
         await self.session.flush()
         return event
-    
+
+    async def get_unprocessed_events(self) -> list[OutboxEvent]:
+        select_stmt = select(OutboxEvent).where(OutboxEvent.processed_at.is_(None)).order_by(OutboxEvent.id).limit(10).with_for_update(skip_locked=True)
+        result = await self.session.execute(select_stmt)
+        return list(result.scalars().all())
+
+    async def mark_as_processed(self, event: OutboxEvent) -> None:
+        event.processed_at = datetime.now(UTC)
+        await self.session.flush()

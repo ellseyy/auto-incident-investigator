@@ -1,18 +1,35 @@
 from sqlalchemy.exc import IntegrityError
-from models import Incident
-from schemas import WebhookAlertIn
+from src.models.incident import Incident
+from src.schemas.incident import WebhookAlertIn
 from sqlalchemy.ext.asyncio import AsyncSession
-from repositories import IncidentRepository, OutboxRepository
+from src.repositories.incident import IncidentRepository, OutboxRepository
+import redis.asyncio as redis
 
 class IncidentService:
-    def __init__(self, session: AsyncSession):
+    def __init__(self, session: AsyncSession, redis_client: redis.Redis | None = None):
         self.session = session
         self.incident_repo = IncidentRepository(session)
         self.outbox_repo = OutboxRepository(session)
+        self.redis=redis_client
+
+    async def start_investigation(self, incident_id: int) -> None:
+        """Mark an incident as 'investigating'."""
+        await self.incident_repo.mark_investigating(incident_id)
+        await self.session.commit()
 
 
     async def ingest_alert(self, alert: WebhookAlertIn) -> Incident:
         """Process incoming alert and create or update incident."""
+        dedup_key = f"dedup:alert:{alert.fingerprint}"
+        is_new_window = await self.redis.set(dedup_key, "1", nx=True, ex=60)
+
+
+
+        if not is_new_window:
+            existing_incident = await self.incident_repo.get_active_by_fingerprint(alert.fingerprint)
+            if existing_incident:
+                return existing_incident
+
 
         try:
             incident = await self.incident_repo.get_active_by_fingerprint(alert.fingerprint)

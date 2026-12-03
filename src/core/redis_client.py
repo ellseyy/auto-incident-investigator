@@ -1,8 +1,9 @@
 import redis.asyncio as redis
 from collections.abc import AsyncGenerator  
+from src.core.config import settings
 
-REDIS_URL = "redis://localhost:6379"
-redis_client = redis.from_url(REDIS_URL, decode_responses=True)
+
+redis_client = redis.from_url(settings.redis_url, decode_responses=True)
 
 async def get_redis() -> AsyncGenerator[redis.Redis, None]:
     yield redis_client

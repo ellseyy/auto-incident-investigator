@@ -1,10 +1,11 @@
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import DeclarativeBase
 from collections.abc import AsyncGenerator
+from src.core.config import settings
 
 
-DATABASE_URL = "postgresql+asyncpg://investigator:investigator@localhost:5433/incidents"
-engine = create_async_engine(DATABASE_URL)
+
+engine = create_async_engine(settings.database_url)
 
 
 async_session = async_sessionmaker(engine, expire_on_commit=False)

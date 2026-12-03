@@ -25,3 +25,15 @@ class IncidentResponse(BaseModel):
     occurrences_count: int
     occurred_at: datetime
     created_at: datetime
+
+
+class IncidentCreatedEvent(BaseModel):
+    incident_id: int
+    fingerprint: str
+    service_name: str
+    environment: str
+    title: str
+    severity: str
+    raw_log: str
+    occurred_at: datetime
+    created_at: datetime
