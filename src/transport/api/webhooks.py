@@ -1,12 +1,11 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from src.services.incident import IncidentService
-from src.schemas.incident import WebhookAlertIn, IncidentResponse
 import redis.asyncio as redis
+
 from src.core.database import get_db
 from src.core.redis_client import get_redis
-
-
+from src.services.incident import IncidentService
+from src.schemas.incident import WebhookAlertIn, IncidentResponse
 
 
 

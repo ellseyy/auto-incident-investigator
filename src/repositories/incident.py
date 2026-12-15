@@ -1,9 +1,12 @@
 from typing import Any
+from datetime import datetime, UTC
+
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
+
 from src.models.incident import Incident, OutboxEvent
 from src.schemas.incident import WebhookAlertIn
-from datetime import datetime, UTC
+
 
 
 class IncidentRepository:
@@ -36,7 +39,7 @@ class IncidentRepository:
         await self.session.flush()
 
     async def mark_investigating(self, incident_id: int) -> None:
-        stmt = update(Incident).where(Incident.id == incident_id, Incident.status == "open").values(status="investigating")
+        stmt = update(Incident).where(Incident.id == incident_id, Incident.status == "open").values(status="investigating") 
         await self.session.execute(stmt)
 
 

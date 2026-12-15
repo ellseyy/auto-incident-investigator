@@ -1,9 +1,10 @@
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+import redis.asyncio as redis
+
+from src.repositories.incident import IncidentRepository, OutboxRepository
 from src.models.incident import Incident
 from src.schemas.incident import WebhookAlertIn
-from sqlalchemy.ext.asyncio import AsyncSession
-from src.repositories.incident import IncidentRepository, OutboxRepository
-import redis.asyncio as redis
 
 class IncidentService:
     def __init__(self, session: AsyncSession, redis_client: redis.Redis | None = None):
@@ -21,6 +22,8 @@ class IncidentService:
     async def ingest_alert(self, alert: WebhookAlertIn) -> Incident:
         """Process incoming alert and create or update incident."""
         dedup_key = f"dedup:alert:{alert.fingerprint}"
+        if self.redis is None:
+            raise ValueError("Redis client is not initialized.")
         is_new_window = await self.redis.set(dedup_key, "1", nx=True, ex=60)
 
 

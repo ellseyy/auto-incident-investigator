@@ -1,12 +1,14 @@
-from fastapi import FastAPI
-from src.core.database import async_session
-from src.repositories.incident import OutboxRepository
 from contextlib import asynccontextmanager
 import asyncio
-from src.core.broker import broker
 from collections.abc import AsyncIterator
-from src.transport.api.webhooks import router as webhook_router
 
+from fastapi import FastAPI
+
+from src.core.redis_client import redis_client
+from src.transport.api.webhooks import router as webhook_router
+from src.core.database import async_session
+from src.repositories.incident import OutboxRepository
+from src.core.broker import broker
 
 @asynccontextmanager 
 async def lifespan(app: FastAPI)-> AsyncIterator[None]:
@@ -18,6 +20,7 @@ async def lifespan(app: FastAPI)-> AsyncIterator[None]:
     task.cancel()
     await asyncio.gather(task, return_exceptions=True)
     await broker.stop()
+    await redis_client.aclose()
 
 app = FastAPI(title="Auto Incident Investigator", lifespan=lifespan)
 app.include_router(webhook_router)

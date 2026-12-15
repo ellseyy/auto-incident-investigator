@@ -1,9 +1,11 @@
-from src.core.database import Base
+from typing import Any
+from datetime import datetime
+
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy import String, Text, DateTime, func, Index, text
-from datetime import datetime
-from typing import Any
 from sqlalchemy.dialects.postgresql import JSONB
+
+from src.core.database import Base
 
 
 class Incident(Base):

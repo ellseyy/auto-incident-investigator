@@ -1,5 +1,7 @@
+from collections.abc import AsyncGenerator 
+
 import redis.asyncio as redis
-from collections.abc import AsyncGenerator  
+
 from src.core.config import settings
 
 
