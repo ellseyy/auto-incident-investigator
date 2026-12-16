@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     database_url: str
     redis_url: str
     rabbitmq_url: str
+    google_api_key: str
 
 
 

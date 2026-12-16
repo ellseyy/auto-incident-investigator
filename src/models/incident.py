@@ -24,6 +24,7 @@ class Incident(Base):
     occurrences_count: Mapped[int] = mapped_column(default=1)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())
+    review: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
 class OutboxEvent(Base):
     __tablename__ = 'outbox_events'

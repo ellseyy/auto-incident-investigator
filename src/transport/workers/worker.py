@@ -11,5 +11,5 @@ app = FastStream(broker)
 @broker.subscriber("incidents.investigate")
 async def handle_incident_investigation(event: IncidentCreatedEvent) -> None:
     async with async_session() as session:
-        incident_service = IncidentService(session)
-        await incident_service.start_investigation(event.incident_id)
+        investigate_incident = IncidentService(session)
+        await investigate_incident.investigate_incident(event)

@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, Field, ConfigDict
 
@@ -26,6 +27,7 @@ class IncidentResponse(BaseModel):
     occurrences_count: int
     occurred_at: datetime
     created_at: datetime
+    review: dict[str, Any] | None
 
 
 class IncidentCreatedEvent(BaseModel):

@@ -2,9 +2,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 import redis.asyncio as redis
 
+from src.ai.graph import incident_graph
 from src.repositories.incident import IncidentRepository, OutboxRepository
 from src.models.incident import Incident
-from src.schemas.incident import WebhookAlertIn
+from src.schemas.incident import IncidentCreatedEvent, WebhookAlertIn
 
 class IncidentService:
     def __init__(self, session: AsyncSession, redis_client: redis.Redis | None = None):
@@ -13,10 +14,23 @@ class IncidentService:
         self.outbox_repo = OutboxRepository(session)
         self.redis=redis_client
 
-    async def start_investigation(self, incident_id: int) -> None:
+    async def start_investigation(self, incident_id: int, ) -> None:
         """Mark an incident as 'investigating'."""
         await self.incident_repo.mark_investigating(incident_id)
         await self.session.commit()
+
+
+
+    async def investigate_incident(self, event: IncidentCreatedEvent) -> None:
+        """Investigate an incident."""
+        await self.incident_repo.mark_investigating(event.incident_id)
+        await self.session.commit()
+        promt = f"{event.service_name} in {event.environment} has an incident: {event.title}. The raw log is: {event.raw_log}. It occurred at {event.occurred_at}. Please investigate and provide a review."
+        result = await incident_graph.ainvoke({"messages": [("user", promt)]})
+        report_text = result["messages"][-1].text
+        await self.incident_repo.save_review(event.incident_id, {"report": report_text})
+        await self.session.commit()
+
 
 
     async def ingest_alert(self, alert: WebhookAlertIn) -> Incident:

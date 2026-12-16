@@ -1,0 +1,27 @@
+{
+  "payment-service": [
+    {
+      "version": "v2.14.0",
+      "deployed_at": "2026-12-15T16:28:00Z",
+      "author": "dev-ivan",
+      "commit_message": "feat(billing): add async background billing sync job",
+      "changed_files": ["src/workers/billing_sync.py", "src/core/database.py"]
+    },
+    {
+      "version": "v2.13.4",
+      "deployed_at": "2026-12-14T11:15:00Z",
+      "author": "dev-anna",
+      "commit_message": "fix(checkout): add idempotency key validation",
+      "changed_files": ["src/api/payments.py"]
+    }
+  ],
+  "auth-service": [
+    {
+      "version": "v1.9.2",
+      "deployed_at": "2026-12-12T09:00:00Z",
+      "author": "dev-oleg",
+      "commit_message": "chore: bump pyjwt to 2.10.0",
+      "changed_files": ["requirements.txt"]
+    }
+  ]
+}
