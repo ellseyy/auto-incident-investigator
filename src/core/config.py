@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     redis_url: str
     rabbitmq_url: str
     google_api_key: str
+    telegram_bot_token : str
+    telegram_chat_id: str
 
 
 

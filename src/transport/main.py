@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from src.core.redis_client import redis_client
 from src.transport.api.webhooks import router as webhook_router
+from src.transport.api.incident import router as incident_router
 from src.core.database import async_session
 from src.repositories.incident import OutboxRepository
 from src.core.broker import broker
@@ -24,7 +25,7 @@ async def lifespan(app: FastAPI)-> AsyncIterator[None]:
 
 app = FastAPI(title="Auto Incident Investigator", lifespan=lifespan)
 app.include_router(webhook_router)
-
+app.include_router(incident_router)
 
 
 async def relay_outbox_loop() -> None:

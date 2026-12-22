@@ -42,10 +42,17 @@ class IncidentRepository:
         stmt = update(Incident).where(Incident.id == incident_id, Incident.status == "open").values(status="investigating") 
         await self.session.execute(stmt)
 
-    async def save_review(self, incident_id: int, review: dict[str, Any] | None) -> None:
-        stmt = update(Incident).where(Incident.id == incident_id).values(review=review, status="investigated")
+    async def save_review(self, incident_id: int, review: dict[str, Any] | None, status:str="investigated") -> None:
+        stmt = update(Incident).where(Incident.id == incident_id).values(review=review, status=status)
         await self.session.execute(stmt)
 
+    async def update_status(self, incident_id: int, status: str) -> None:
+        stmt = update(Incident).where(Incident.id == incident_id).values(status=status) 
+        await self.session.execute(stmt)
+
+    async def get_by_id(self, incident_id: int) -> Incident | None:
+        result = await self.session.get(Incident, incident_id)
+        return result
 
 
 class OutboxRepository:

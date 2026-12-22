@@ -2,10 +2,17 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 import redis.asyncio as redis
 
-from src.ai.graph import incident_graph
+
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from langgraph.types import Command
+
+  
+from src.transport.notifier import send_approval_request
 from src.repositories.incident import IncidentRepository, OutboxRepository
 from src.models.incident import Incident
 from src.schemas.incident import IncidentCreatedEvent, WebhookAlertIn
+from src.ai.graph import get_incident_graph
+from src.core.config import settings
 
 class IncidentService:
     def __init__(self, session: AsyncSession, redis_client: redis.Redis | None = None):
@@ -20,16 +27,52 @@ class IncidentService:
         await self.session.commit()
 
 
+    async def resolve_incident(self, incident_id: int, approved: bool) -> None:
+        db_url = settings.database_url.replace("+asyncpg", "")
+        config = {"configurable": {"thread_id": f"incident-{incident_id}"}}
+        async with AsyncPostgresSaver.from_conn_string(db_url) as checkpointer:
+            graph = get_incident_graph(checkpointer)
+            await graph.ainvoke(Command(resume=approved), config=config)
+
+        new_status = "approved" if approved else "rejected"
+        await self.incident_repo.update_status(incident_id, new_status)
+        await self.session.commit()
+
 
     async def investigate_incident(self, event: IncidentCreatedEvent) -> None:
         """Investigate an incident."""
-        await self.incident_repo.mark_investigating(event.incident_id)
-        await self.session.commit()
+        await self.start_investigation(incident_id=event.incident_id)
+
+        db_url = settings.database_url.replace("+asyncpg", "")
+        config = {"configurable": {"thread_id": f"incident-{event.incident_id}"}}
+
         promt = f"{event.service_name} in {event.environment} has an incident: {event.title}. The raw log is: {event.raw_log}. It occurred at {event.occurred_at}. Please investigate and provide a review."
-        result = await incident_graph.ainvoke({"messages": [("user", promt)]})
+
+        async with AsyncPostgresSaver.from_conn_string(db_url) as checkpointer:
+            await checkpointer.setup()
+            graph = get_incident_graph(checkpointer)
+            result = await graph.ainvoke(
+                {"messages": [("user", promt)]},
+                config=config,
+            )
+
         report_text = result["messages"][-1].text
-        await self.incident_repo.save_review(event.incident_id, {"report": report_text})
-        await self.session.commit()
+
+        if result.get("__interrupt__"):
+            await self.incident_repo.save_review(event.incident_id, {"report": report_text}, status="awaiting_approval")
+            await self.session.commit()
+            await send_approval_request(event.incident_id, report_text)
+        else:
+            await self.incident_repo.save_review(event.incident_id, {"report": report_text}, status="closed")
+            await self.session.commit()
+
+
+
+    async def get_incident_by_id(self, incident_id: int) -> Incident | None:
+        """Retrieve an incident by its ID."""
+        result = await self.incident_repo.get_by_id(incident_id)
+        return result
+
 
 
 
@@ -77,4 +120,4 @@ class IncidentService:
             raise 
  
     
-        
+      
