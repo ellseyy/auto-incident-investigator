@@ -2,9 +2,14 @@ from pathlib import Path
 import json
 
 from langchain_core.tools import tool
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
+
+from src.repositories.runbook import RunbookRepository
+from src.core.config import settings
+from src.core.database import async_session
 
 DATA_DIR = Path("data")
-
+embeddings = GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001", google_api_key=settings.google_api_key)
 
 @tool
 def read_service_logs(service_name: str, lines: int = 50) -> str:
@@ -77,7 +82,7 @@ def get_recent_deployments(service_name: str, count: int = 5) -> str:
 
 
 @tool
-def search_runbooks(query: str) -> str:
+async def search_runbooks(query: str) -> str:
     """Search internal incident runbooks (markdown documentation) by error keywords.
     Use this tool after identifying the error or root cause to find the team's
     standard mitigation and action plan.
@@ -87,29 +92,16 @@ def search_runbooks(query: str) -> str:
 
     """
 
-
-    file = DATA_DIR / "docs"
-    if not file.exists():
-        return "Runbooks directory not found."
-
-    words = query.lower().split()
-
-    score = 0
-    best_name = ""
-    best_text = ""
-
-    if not words:
+    if not query.strip(): 
         return "Query cannot be empty."
-
-    for md_file in file.glob("*.md"):
-        text = md_file.read_text(encoding="utf-8")
-        current_score = sum(1 for w in words if w in text.lower())
-        if current_score > score:
-            score = current_score
-            best_name = md_file.name
-            best_text = text
-
-    if score == 0:
-        return f"No runbooks found matching query: '{query}'."
-
-    return f"### {best_name}\n\n{best_text}"
+    
+    query_vec = await embeddings.aembed_query(query)
+    
+    async with async_session() as session:
+        repo=RunbookRepository(session)
+        chunks = await repo.hybrid_search(query, query_vec, limit=3)
+        
+        if not chunks:
+            return "No runbooks found.."
+        else:
+            return "\n\n---\n\n".join(f"### {source}\n{content}" for source, content in chunks)
